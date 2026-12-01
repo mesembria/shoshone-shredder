@@ -238,7 +238,7 @@ export async function createRide(canvas: HTMLCanvasElement, o: RideOptions): Pro
         if ((ev.airTime ?? 0) > 0.2) {
           rig.land(strength, ev.used ?? 0);
           fx.puff(s.pos, s.surface, strength);
-          sound.land(strength, s.surface);
+          sound.land(strength, s.surface, ev.used);
           if (ev.bottomed) sound.bottom();
         }
         if (ev.landed === 'bobble') hud.callout(calloutFor('bobble'));
@@ -373,7 +373,8 @@ export async function createRide(canvas: HTMLCanvasElement, o: RideOptions): Pro
     followSun(look.sun, s.pos);
     s.bike.cruise = T.cruise; // dust kicks up above cruise
     fx.update(paused ? 0 : dt, s);
-    sound.update({ ...s, speed: paused ? 0 : Math.min(10, (s.speed * 10) / 14) });
+    sound.update({ ...s, speed: paused ? 0 : Math.min(10, (s.speed * 10) / 14) },
+      { roll: paused || tumble ? 0 : s.speed, wheelRadius: s.bike.wheelRadius, braking: cues.braking, pedaling: s.grounded && s.pedaling });
     hud.update(s, pad.thumbs());
     const th = pad.thumbs();
     pumpGlow = Math.max(0, pumpGlow - dt);

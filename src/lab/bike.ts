@@ -60,6 +60,7 @@ export interface LabState extends BikeState {
   burnt: boolean; // ran out: soft legs until the tank is back to T.burntUntil
   burntRest: boolean; // the foot that's down is a burnt rest: it lifts once you've caught your breath
   resting: boolean; // braked to a stop on purpose: foot down, refilling fastest
+  pedaling: boolean; // the legs are driving the bike this step; rolling faster than they ask, braking or coasting, the freehub ticks
   told: { energy: boolean }; // one-time hints already shown
   wobble: number; // 0..T.wobbleLimit: the speed wobble building up
   yawRate: number; // last step's steering turn rate, to see the bars swinging
@@ -87,7 +88,7 @@ export function createLabState(bike: BikeSpec, pos: THREE.Vector3, yaw: number):
   return Object.assign(createBikeState({ ...bike }, pos, yaw), {
     steer: 0, slope: 0, vyGround: 0, skid: 0, pendingPop: null, clock: 0, lipAt: null, air: null, onLine: false, lastJump: null, lastWall: -1, assisting: 0,
     bank: 0, pumped: false, crouchFor: 0, tableDone: false, airPts: 0, boost: 0, boostPush: 0, boostGain: 0, move: null, dab: 0, dabGrace: 0, dabs: 0,
-    energy: 1, burnt: false, burntRest: false, resting: false, told: { energy: false }, wobble: 0, yawRate: 0, getUpAt: null,
+    energy: 1, burnt: false, burntRest: false, resting: false, pedaling: false, told: { energy: false }, wobble: 0, yawRate: 0, getUpAt: null,
   });
 }
 
@@ -658,6 +659,7 @@ function groundStep(s: LabState, input: LabIntent, dt: number, phys: Physics, li
     if (input.loose) nv -= T.looseDrag * dt;
     if (spinning) ev.spinout = true;
   }
+  s.pedaling = !input.coast && !braking && s.dab <= 0 && v < target + 0.3;
   if (nv < target) nv = Math.min(target, nv + accel * dt);
   else if (braking) nv = Math.max(target, nv - T.brake * braking * clamp((nv - target) / 1.5, 0.25, 1) * dt);
   nv -= T.slopeG * Math.sin(s.slope) * Math.cos(s.slope) * dt;

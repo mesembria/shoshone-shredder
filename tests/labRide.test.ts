@@ -750,3 +750,29 @@ describe('points come from lines over features', () => {
     expect(s.getUpAt).toBeNull();
   });
 });
+
+// the freehub ticks only when the bike rolls on without the legs driving it
+describe('pedaling, for the freehub', () => {
+  it('cruising on the flat, the legs drive the bike', () => {
+    const s = bikeAt('bolinas', 'flat', 10, 0);
+    ride(s, {}, 4);
+    expect(s.pedaling).toBe(true);
+  });
+  it('easing round a full-steer turn is still pedaling', () => {
+    const s = bikeAt('bolinas', 'flat', 10, 0);
+    ride(s, {}, 3);
+    const seen: boolean[] = [];
+    ride(s, { steer: 1 }, 1, (_, st) => seen.push(st.pedaling));
+    expect(seen.every(Boolean)).toBe(true);
+  });
+  it('braking is coasting', () => {
+    const s = bikeAt('bolinas', 'flat', 10, 8);
+    ride(s, { throttle: -1 }, 0.2);
+    expect(s.pedaling).toBe(false);
+  });
+  it('rolling faster than the legs ask is coasting', () => {
+    const s = bikeAt('bolinas', 'flat', 10, T.cruise + 4);
+    ride(s, {}, 0.1);
+    expect(s.pedaling).toBe(false);
+  });
+});

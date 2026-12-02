@@ -33,6 +33,8 @@ export const DEFAULTS = {
   // suspension, the look (src/bike/springs.ts): spring feel, how far each thing moves it, how much squash the rider keeps
   suspStiff: 160, suspDamp: 14, suspLand: 1, suspChatter: 1, suspPump: 1, suspDive: 1, suspManual: 1, suspScale: 1, squashShare: 0.4, labRear: 0,
   // camera and speed cues
+  // sound: the freehub's voice (0 ring, 1 ratchet, 2 clack, 3 buzz), clicks per wheel turn, how loud
+  freehubVoice: 0, freehubPawls: 12, freehubLevel: 0.09,
   camBack: 4.6, camUp: 2.0, camAhead: 4, camYaw: 5, fovBase: 52, fovFast: 74, shake: 0.04, speedLines: 1,
 };
 export type TuneKey = keyof typeof DEFAULTS;
@@ -169,6 +171,11 @@ const GROUPS: { name: string; rows: Row[] }[] = [
     { key: 'fovFast', label: 'View width, fast', min: 35, max: 100, step: 1 },
     { key: 'shake', label: 'Shake at speed', min: 0, max: 0.2, step: 0.01 },
     { key: 'speedLines', label: 'Speed lines', min: 0, max: 1, step: 0.05 },
+  ] },
+  { name: 'Sound', rows: [
+    { key: 'freehubVoice', label: 'Freehub: 0 ring, 1 ratchet, 2 clack, 3 buzz', min: 0, max: 3, step: 1 },
+    { key: 'freehubPawls', label: 'Freehub clicks per wheel turn', min: 3, max: 36, step: 1 },
+    { key: 'freehubLevel', label: 'Freehub loudness', min: 0, max: 0.3, step: 0.01 },
   ] },
 ];
 

@@ -374,7 +374,8 @@ export async function createRide(canvas: HTMLCanvasElement, o: RideOptions): Pro
     s.bike.cruise = T.cruise; // dust kicks up above cruise
     fx.update(paused ? 0 : dt, s);
     sound.update({ ...s, speed: paused ? 0 : Math.min(10, (s.speed * 10) / 14) },
-      { roll: paused || tumble ? 0 : s.speed, wheelRadius: s.bike.wheelRadius, braking: cues.braking, pedaling: s.grounded && s.pedaling });
+      { roll: paused || tumble ? 0 : s.speed, wheelRadius: s.bike.wheelRadius, braking: cues.braking,
+        coasting: s.grounded && !s.pedaling, freehub: { voice: T.freehubVoice, pawls: T.freehubPawls, level: T.freehubLevel } });
     hud.update(s, pad.thumbs());
     const th = pad.thumbs();
     pumpGlow = Math.max(0, pumpGlow - dt);

@@ -60,7 +60,7 @@ export interface LabState extends BikeState {
   burnt: boolean; // ran out: soft legs until the tank is back to T.burntUntil
   burntRest: boolean; // the foot that's down is a burnt rest: it lifts once you've caught your breath
   resting: boolean; // braked to a stop on purpose: foot down, refilling fastest
-  pedaling: boolean; // the legs are driving the bike this step; rolling faster than they ask, braking or coasting, the freehub ticks
+  pedaling: boolean; // the legs are driving the bike: rolling faster than they ask, braking or on the pump track, the freehub ticks
   told: { energy: boolean }; // one-time hints already shown
   wobble: number; // 0..T.wobbleLimit: the speed wobble building up
   yawRate: number; // last step's steering turn rate, to see the bars swinging
@@ -638,6 +638,7 @@ function groundStep(s: LabState, input: LabIntent, dt: number, phys: Physics, li
   let target = t >= 0 ? T.cruise + (sprint - T.cruise) * t : T.cruise * (1 + t);
   if (input.coast) target = Math.min(target, T.coastFloor); // the pump track: no pedaling, only a slow roll
   let braking = t < -0.05 ? 1 : 0;
+  const legs = target; // what the legs ask for before full steer eases off: easing round a turn isn't coasting
   if (T.autoCorner > 0 && t < 0.3 && !input.coast) {
     const f = clamp((Math.abs(st) - 0.5) / 0.5, 0, 1) * T.autoCorner;
     if (f > 0) {
@@ -659,7 +660,7 @@ function groundStep(s: LabState, input: LabIntent, dt: number, phys: Physics, li
     if (input.loose) nv -= T.looseDrag * dt;
     if (spinning) ev.spinout = true;
   }
-  s.pedaling = !input.coast && !braking && s.dab <= 0 && v < target + 0.3;
+  s.pedaling = !input.coast && t >= -0.05 && s.dab <= 0 && v < legs * pedal + 0.3;
   if (nv < target) nv = Math.min(target, nv + accel * dt);
   else if (braking) nv = Math.max(target, nv - T.brake * braking * clamp((nv - target) / 1.5, 0.25, 1) * dt);
   nv -= T.slopeG * Math.sin(s.slope) * Math.cos(s.slope) * dt;

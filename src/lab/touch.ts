@@ -136,13 +136,14 @@ export function createControls(root: HTMLElement): Controls {
 
 // iPadOS can take a touch for itself (Safari's swipe back from the left edge, the Home or Control Center swipes,
 // a palm) without ever telling the page it ended. The pad would then hold that thumb forever and ignore new
-// ones: the stick sticks until a reload. So a new touch on a side takes over that side (on the left, only if it
-// lands on the stick, so a palm brushing the corner while steering can't steal it), and whenever the
-// browser's own list of fingers on the screen says nothing else can be down, the leftovers are let go. The
-// finger checks wait a moment, so a normal lift is handled first and a release still hops.
+// ones: the stick sticks until a reload. A touch back on the stick can rescue a lost lift, but a second contact
+// from the same hand mustn't steal the stick. Let a normal lift run before clearing leftovers so it still hops.
 export function guardTouches(canvas: HTMLElement, pad: Pad, ctl: Controls): void {
   const idOf = (t: Thumb | null) => (t ? (t as Thumb & { id: number }).id : null);
   let newest: number | null = null;
+  let leftDown = false;
+  let pending: PointerEvent | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const releaseAllBut = (keep: number | null) => {
     const { left, right } = pad.thumbs();
     for (const id of [idOf(left), idOf(right)]) if (id !== null && id !== keep) pad.cancel(id);
@@ -150,6 +151,7 @@ export function guardTouches(canvas: HTMLElement, pad: Pad, ctl: Controls): void
   };
   window.addEventListener('pointerdown', (e) => {
     newest = e.pointerId;
+    pending = null;
     if (e.target !== canvas) return;
     const { left, right } = pad.thumbs();
     const onLeft = e.clientX < window.innerWidth / 2;
@@ -159,20 +161,41 @@ export function guardTouches(canvas: HTMLElement, pad: Pad, ctl: Controls): void
     if (onLeft && left) {
       const stickAt = T.stickFixed ? stickHome() : { x: left.x0, y: left.y0 };
       if (!takesOverStick(stickAt, { x: e.clientX, y: e.clientY }, T.stickRange)) return;
+      // pointerdown comes before touchstart. Keep steering until the new list tells us if the thumb is still there.
+      if (e.pointerType === 'touch' && leftDown) {
+        pending = e;
+        return;
+      }
     }
     pad.cancel(old);
   }, { capture: true });
   const fingers = (e: TouchEvent) => {
-    const n = e.touches.length, started = e.type === 'touchstart';
-    setTimeout(() => {
-      if (n === 0) releaseAllBut(null);
-      else if (n === 1 && started) releaseAllBut(newest); // the finger that just came down is the only one
-    }, 60);
+    clearTimeout(timer);
+    const started = e.type === 'touchstart';
+    const onLeft = Array.from(e.touches).filter(t => t.clientX < window.innerWidth / 2).length;
+    leftDown = onLeft > 0;
+    if (pending && started && onLeft === 1) {
+      // The previous lift was lost. bindPad ignored this pointer while the old one held the stick.
+      const old = idOf(pad.thumbs().left);
+      if (old !== null) pad.cancel(old);
+      pad.down(pending.pointerId, pending.clientX, pending.clientY, performance.now());
+    }
+    pending = null;
+    if (e.touches.length === 0 || (e.touches.length === 1 && started)) {
+      const keep = started ? newest : null;
+      timer = setTimeout(() => releaseAllBut(keep), 60);
+    }
   };
   for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) window.addEventListener(type, fingers, { capture: true, passive: true });
-  window.addEventListener('blur', () => releaseAllBut(null));
-  window.addEventListener('pagehide', () => releaseAllBut(null));
+  const reset = () => {
+    clearTimeout(timer);
+    pending = null;
+    leftDown = false;
+    releaseAllBut(null);
+  };
+  window.addEventListener('blur', reset);
+  window.addEventListener('pagehide', reset);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) releaseAllBut(null);
+    if (document.hidden) reset();
   });
 }
